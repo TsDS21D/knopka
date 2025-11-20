@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Счетчик нажатий - PechatKatalogov.ru</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            text-align: center;
+            background-color: #f5f5f5;
+        }
+        .counter-container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            margin: 50px 0;
+        }
+        .count-display {
+            font-size: 48px;
+            color: #333;
+            margin: 20px 0;
+        }
+        .button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            font-size: 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            transition: background-color 0.3s;
+        }
+        .button:hover {
+            background-color: #0056b3;
+        }
+        .status {
+            margin-top: 20px;
+            color: #666;
+        }
+        .online {
+            color: green;
+        }
+        .offline {
+            color: red;
+        }
+    </style>
+</head>
+<body>
+    <div class="counter-container">
+        <h1>Счетчик нажатий на кнопку</h1>
+        <div class="count-display" id="count">0</div>
+        <button class="button" id="incrementBtn">Нажми меня!</button>
+        <div class="status">
+            Статус: <span id="status" class="offline">Отключено</span>
+        </div>
+        <p>Откройте эту страницу в нескольких вкладках и наблюдайте за синхронизацией!</p>
+    </div>
+
+    <script>
+        const countElement = document.getElementById('count');
+        const incrementBtn = document.getElementById('incrementBtn');
+        const statusElement = document.getElementById('status');
+        
+        // Создаем WebSocket соединение
+        const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+        const wsUrl = `${protocol}//${window.location.host}/ws/counter/`;
+        const socket = new WebSocket(wsUrl);
+        
+        socket.onopen = function(e) {
+            console.log('WebSocket подключен');
+            statusElement.textContent = 'Подключено';
+            statusElement.className = 'online';
+        };
+        
+        socket.onmessage = function(event) {
+            const data = JSON.parse(event.data);
+            if (data.type === 'count_update') {
+                countElement.textContent = data.count;
+            }
+        };
+        
+        socket.onclose = function(event) {
+            console.log('WebSocket отключен');
+            statusElement.textContent = 'Отключено';
+            statusElement.className = 'offline';
+        };
+        
+        socket.onerror = function(error) {
+            console.error('WebSocket ошибка:', error);
+            statusElement.textContent = 'Ошибка подключения';
+            statusElement.className = 'offline';
+        };
+        
+        incrementBtn.addEventListener('click', function() {
+            socket.send(JSON.stringify({
+                'action': 'increment'
+            }));
+        });
+    </script>
+</body>
+</html>
